@@ -1,0 +1,6 @@
+{
+  "name": "@agents-platform/server",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "vitest run", "typecheck": "tsc -p ." }
+}

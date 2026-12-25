@@ -1,0 +1,70 @@
+// Pictures of the main screens, to look at. Run: node web/test/browser/screenshots.ts <folder> [pixels per point]
+// The README's pictures are 4-chat and 8-pr, with 2 pixels per point.
+import { chromium } from 'playwright';
+import { PLAN, PROMPT, startApp, TEAM } from './stand-in.ts';
+
+const folder = process.argv[2]!;
+const app = await startApp();
+const browser = await chromium.launch();
+const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: Number(process.argv[3] ?? 1) })).newPage();
+page.setDefaultTimeout(5_000);
+const shot = async (name: string) => { await page.waitForTimeout(250); await page.screenshot({ path: `${folder}/${name}.png` }); };
+try {
+  await page.goto(app.link);
+  await page.getByRole('link', { name: 'Settings' }).click();
+  await page.getByText('Ready for agents').waitFor();
+  await shot('1-settings');
+  const project = app.workspace.state().projects[0]!.id;
+  await page.goto(`${app.url}/projects/${project}/new-task`);
+  await page.getByLabel('Your request').fill('Add a button that exports the report as CSV');
+  await page.getByRole('button', { name: 'Start the task' }).click();
+  await page.waitForURL(/chats\/add/);
+  const task = page.url().split('/').at(-1)!;
+  await app.as('main').use('send_message', { chat: task, to: 'owner', text: 'The report already has a query I can reuse. Should guests be able to export too?' });
+  app.workspace.sendFromOwner({ id: 'o1', chat: task, text: 'No, only people who are signed in', now: false });
+  await app.as('main').use('propose_plan_and_team', { task, plan: { ...PLAN, later: ['Send the report by email every week'] }, team: TEAM });
+  await page.getByText('Team of 3').waitFor();
+  await shot('2-plan');
+  app.workspace.tasks.approvePlan(task, { team: TEAM, maxAgents: 4 });
+  for (const { name } of TEAM) await app.as('main').use('write_agent_prompt', { task, name, prompt: PROMPT });
+  await page.getByText('Check the prompts').waitFor();
+  await shot('3-prompts');
+  app.workspace.tasks.startAgents(task);
+  const say = (from: string, to: string, text: string) => app.as(from).use('send_message', { to, text });
+  await say('backend', 'main', 'I will add `src/report/export.ts` on top of the existing query, and one address, `/report.csv`.');
+  await say('frontend', 'main', 'I will add the button to the report page.');
+  await say('backend', 'qa', 'Ready for you to test: `exportCsv()` on `work/csv/backend`.');
+  await say('qa', 'backend', 'The export **crashes on an empty report**:\n\n```\nTypeError: Cannot read properties of undefined (reading \'day\')\n```\n\nI expected a file with only the header line.');
+  await new Promise((resolve) => { setTimeout(resolve, 200); });
+  app.workspace.sendFromOwner({ id: 'o2', chat: task, text: '@qa how did you find that?', now: false });
+  await say('qa', 'owner', 'I exported a project with no rows. It is the first thing a new customer would see.');
+  await app.as('frontend').use('report_blocked', { by: 'backend', reason: 'I need the final address of the export before I can connect the button' });
+  app.world.reads = false;
+  app.workspace.sendFromOwner({ id: 'o3', chat: task, text: '@backend please give frontend the address first', now: false });
+  for (const [kind, title, output, ok] of [['edit', 'src/report/export.ts', 'ok', true], ['test', 'npm run test', '1 failed: empty report', false], ['command', 'git log --oneline -5', 'abc', true], ['commit', 'git commit -m "Handle an empty report"', 'done', true]] as const) app.as('backend').did(kind, title, output, ok);
+  await shot('4-chat');
+  await page.getByRole('button', { name: /^qa/ }).first().click();
+  await shot('5-agent');
+  await page.goto(`${app.url}/chats/${task}/activity`); await shot('6-activity');
+  await page.goto(`${app.url}/inbox`); await shot('7-inbox');
+  app.world.head = app.commit(app.CHANGE);
+  app.world.reads = true;
+  app.world.github.checks = [{ name: 'test', state: 'running', url: 'https://github.com' }];
+  await app.as('qa').use('record_review', { commit: app.world.head, agreed: true, notes: 'Exported an empty report, a full one, and names with commas and quotes.' });
+  await app.as('main').use('submit_for_pr', { task, title: 'Export the report to CSV', summary: 'Adds a CSV download to the report page.\nReuses the report query, so the numbers always match.\nGuests can’t export.', readFirst: [{ file: 'src/report/export.ts', reason: 'New core logic' }, { file: 'src/server/auth/permissions.ts', reason: 'Decides who may export' }, { file: 'src/server/routes.ts', reason: 'New public address' }] });
+  await app.workspace.delivery.settled(task);
+  await app.workspace.watcher.check();
+  await page.goto(`${app.url}/chats/${task}/pr`);
+  await page.getByText('Read these first').waitFor();
+  await page.waitForTimeout(300);
+  await shot('8-pr');
+  await page.getByRole('region', { name: 'Map of the change' }).getByRole('button', { name: /export\.ts/ }).first().click();
+  await page.getByRole('button', { name: 'Ask about line 7' }).first().click();
+  await shot('9-diff');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${app.url}/chats/${task}`); await shot('10-phone-chat');
+  await page.goto(`${app.url}/chats/${task}/pr`); await page.getByText('Read these first').waitFor(); await shot('11-phone-pr');
+} finally {
+  await browser.close();
+  await app.stop();
+}

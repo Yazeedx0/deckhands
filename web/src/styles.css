@@ -1,0 +1,122 @@
+@import "@fontsource-variable/host-grotesk/wght.css";
+@import "@fontsource-variable/martian-mono/wdth.css";
+@import "tailwindcss";
+
+/*
+ * The same look as the Area0 landing page. The interface is neutral, and color always means something:
+ * blue is your own traffic, amber waits for you, green works, red is broken.
+ */
+@theme {
+  --color-*: initial;
+  --color-ground: #090a0c;
+  --color-surface: #101215;
+  --color-raised: #1a1d21;
+  --color-line: #262a30;
+  --color-line-strong: #666f7a;
+  --color-fg: #f3f5f6;
+  --color-soft: #a5acb5;
+  --color-link: #6b747f; /* a cable with no traffic on it */
+  --color-you: #63abff;
+  --color-you-tint: #13202f;
+  --color-wait: #f5ab3d;
+  --color-wait-tint: #2a2012;
+  --color-up: #46d391;
+  --color-up-tint: #10261c;
+  --color-fault: #ff6b6b;
+  --color-fault-tint: #2b1417;
+
+  --font-sans: "Host Grotesk Variable", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "Martian Mono Variable", ui-monospace, Menlo, monospace;
+
+  --text-*: initial;
+  --text-tag: 0.75rem;
+  --text-tag--line-height: 1rem;
+  --text-small: 0.8125rem;
+  --text-small--line-height: 1.25rem;
+  --text-body: 0.9375rem;
+  --text-body--line-height: 1.5rem;
+  --text-lead: 1.1875rem;
+  --text-lead--line-height: 1.75rem;
+  --text-title: 1.25rem;
+  --text-title--line-height: 1.625rem;
+  --text-stage: 1.75rem;
+  --text-stage--line-height: 2.125rem;
+
+  --radius-*: initial;
+  --radius-tag: 5px;
+  --radius-control: 8px;
+  --radius-window: 14px;
+}
+
+@layer base {
+  html { background: var(--color-ground); color: var(--color-fg); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; text-size-adjust: 100%; color-scheme: dark; }
+  body { @apply text-body; }
+  button:not(:disabled), select, summary { cursor: pointer; }
+  button:disabled { cursor: default; opacity: 0.5; }
+  :focus-visible { outline: 2px solid var(--color-fg); outline-offset: 2px; }
+  ::selection { background: var(--color-fg); color: var(--color-ground); }
+  textarea { field-sizing: content; }
+}
+
+@utility type-display { font-weight: 500; letter-spacing: -0.035em; }
+@utility type-name { font-weight: 600; letter-spacing: -0.012em; }
+@utility type-code { font-family: var(--font-mono); font-stretch: 75%; font-size: 0.75rem; line-height: 1.25rem; letter-spacing: -0.01em; }
+
+/* What agents write. */
+.prose > * + * { margin-top: 0.625rem; }
+.prose :is(ul, ol) { padding-left: 1.25rem; }
+.prose ul { list-style: disc; }
+.prose ol { list-style: decimal; }
+.prose li + li { margin-top: 0.25rem; }
+.prose li::marker { color: var(--color-link); }
+.prose :is(h1, h2, h3, h4) { font-weight: 600; letter-spacing: -0.012em; }
+.prose a { text-decoration: underline; text-underline-offset: 2px; }
+.prose code { @apply type-code; background: var(--color-raised); border-radius: var(--radius-tag); padding: 0.125rem 0.3125rem; overflow-wrap: anywhere; }
+.prose pre { overflow-x: auto; background: var(--color-ground); border: 1px solid var(--color-line); border-radius: var(--radius-control); padding: 0.625rem 0.75rem; }
+.prose pre code { background: none; padding: 0; overflow-wrap: normal; }
+.prose blockquote { border-left: 2px solid var(--color-line-strong); padding-left: 0.75rem; color: var(--color-soft); }
+.prose table { display: block; overflow-x: auto; border-collapse: collapse; font-size: 0.8125rem; }
+.prose :is(th, td) { border: 1px solid var(--color-line); padding: 0.25rem 0.5rem; text-align: left; }
+
+/*
+ * The agents' characters. A sheet has one square for each pose, in a row. Only transform and opacity
+ * change, which costs no layout and no painting. They move little, and only where they are live.
+ */
+.creature { position: relative; display: inline-block; flex-shrink: 0; width: var(--size); height: var(--size); vertical-align: middle; pointer-events: none; }
+.creature::before { content: ""; position: absolute; inset: 86% 18% 2%; border-radius: 50%; background: radial-gradient(closest-side, rgb(0 0 0 / 0.55), transparent); }
+.creature-body, .creature-body > i { position: absolute; inset: 0; }
+.creature-body { transform-origin: 50% 92%; }
+.creature-body > i { background: var(--sheet) 0 0 / calc(var(--poses) * 100%) 100% no-repeat; filter: var(--tint); }
+.creature-last, .creature-blink { opacity: 0; }
+.creature-last { animation: creature-leaves 0.2s ease-out; }
+.creature-next { animation: creature-leaves 0.14s ease-in reverse; }
+.creature-blink { animation: creature-blinks 5s linear var(--phase) infinite; }
+.creature[data-mood=gone] { opacity: 0.45; filter: grayscale(0.7); }
+.creature[data-live][data-mood=idle] .creature-body { animation: creature-breathes 4.6s ease-in-out var(--phase) infinite; }
+.creature[data-live][data-mood=resting] .creature-body { animation: creature-breathes 6.5s ease-in-out var(--phase) infinite; }
+.creature[data-live][data-mood=thinking] .creature-body { animation: creature-thinks 4.2s ease-in-out infinite; }
+.creature[data-live][data-mood=working] .creature-body { animation: creature-works 1.3s ease-in-out infinite; }
+.creature[data-live][data-mood=talking] .creature-body { animation: creature-talks 0.55s ease-in-out 3; }
+.creature[data-live][data-mood=happy] .creature-body { animation: creature-jumps 0.75s ease-out 2; }
+.creature[data-live][data-mood=worried] .creature-body { animation: creature-shivers 0.5s ease-in-out 1; }
+.creature[data-live][data-mood=asking] .creature-body { animation: creature-asks 3.2s ease-in-out infinite; }
+.creature[data-live][data-mood=blocked] .creature-body { animation: creature-breathes 5.5s ease-in-out infinite; }
+@keyframes creature-leaves { from { opacity: 1; } to { opacity: 0; } }
+@keyframes creature-blinks { 0%, 95.9% { opacity: 0; } 96%, 98.9% { opacity: 1; } 99%, 100% { opacity: 0; } }
+@keyframes creature-breathes { 50% { transform: scale(1.018, 0.975); } }
+@keyframes creature-thinks { 0%, 100% { transform: rotate(-2deg); } 50% { transform: translateY(-2.5%) rotate(2deg); } }
+@keyframes creature-works { 50% { transform: translateY(1%) scale(1.012, 0.97); } }
+@keyframes creature-talks { 40% { transform: translateY(-3%) scale(0.985, 1.025); } }
+@keyframes creature-jumps { 0%, 100% { transform: none; } 15% { transform: scale(1.06, 0.92); } 50% { transform: translateY(-9%) scale(0.98, 1.03); } 85% { transform: scale(1.04, 0.95); } }
+@keyframes creature-shivers { 25%, 75% { transform: translateX(-2%); } 50% { transform: translateX(2%); } }
+@keyframes creature-asks { 0%, 60%, 100% { transform: none; } 70%, 90% { transform: translateY(-3%) rotate(-2deg); } 80% { transform: translateY(-3%) rotate(2deg); } }
+
+/* Other motion only shows a cause and its effect: a real message on its way. */
+.travel { stroke-dasharray: 0.22 1.22; stroke-dashoffset: 0.22; animation: travel 0.8s cubic-bezier(0.5, 0, 0.3, 1) both; }
+@keyframes travel { to { stroke-dashoffset: -1; } }
+.arrived { animation: arrived 1.6s ease-out; }
+@keyframes arrived { from { background: var(--color-raised); } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
