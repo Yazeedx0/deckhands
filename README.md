@@ -6,7 +6,9 @@
 
 You talk to one main agent. Together you agree on a plan and a team. The agents build it in a container while you watch their chat and step in when you want. You get a pull request (PR) with a map that makes it quick to review.
 
-![A team at work: every message in the chat, and who is blocked by whom](docs/images/team.png)
+[![Demo: you ask for a feature, approve the plan and team, watch the agents build it, and review the PR](docs/video/deckhands-demo.gif)](docs/video/deckhands-demo.mp4)
+
+<p align="center"><a href="docs/video/deckhands-demo.mp4">Watch the video in full quality</a> (49 seconds, recorded in the real app with scripted agents)</p>
 
 ## Why Deckhands
 
